@@ -1,0 +1,46 @@
+name: SmartLogin release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Check version and tracked files
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content -Raw pom.xml)).project.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -or "v$version" -cne $env:GITHUB_REF_NAME) { throw 'Release tag mismatch' }
+          python tools/check_release.py
+      - name: Test and package on Java 8
+        shell: pwsh
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Verify JAR and write checksum
+        shell: pwsh
+        run: |
+          python tools/check_release.py target/SmartLogin.jar
+          if ($LASTEXITCODE -ne 0) { throw 'Failed release checks' }
+          $hash = (Get-FileHash -Algorithm SHA256 target/SmartLogin.jar).Hash.ToLowerInvariant()
+          "$hash  SmartLogin.jar" | Set-Content -Encoding ascii target/SmartLogin.jar.sha256
+      - name: Publish the application and checksum only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME target/SmartLogin.jar target/SmartLogin.jar.sha256 --verify-tag --title "SmartLogin $env:GITHUB_REF_NAME" --notes "Windows x64, Java 8, Chrome. Download SmartLogin.jar and double-click to start. Settings stay on your Windows account."
