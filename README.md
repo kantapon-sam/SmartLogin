@@ -78,4 +78,4 @@ java -jar target\SmartLogin.jar
 
 1. แก้เลขรุ่นใน `pom.xml` ให้เพิ่มขึ้นในรูปแบบ `X.Y.Z` ทดสอบด้วย `mvn clean package` แล้วเลือกเฉพาะไฟล์ซอร์ส เอกสาร และชุดทดสอบเข้า Git
 2. ตรวจรายการด้วย `git diff --cached` และ `python tools/check_release.py target/SmartLogin.jar` ห้ามเพิ่มข้อมูลจริง ไฟล์ตั้งค่าส่วนตัว หรือไฟล์จากโฟลเดอร์บัญชีลงในโปรเจกต์
-3. หลัง push commit ให้สร้างและ push tag `vX.Y.Z` ที่ตรงกับเลขรุ่น GitHub Actions จะตรวจไฟล์ ทดสอบ และสร้าง Release พร้อม JAR และไฟล์ SHA-256
+3. เมื่อ push เลขรุ่นใหม่ไปที่ `main` GitHub Actions จะตรวจไฟล์ ทดสอบ สร้าง tag `vX.Y.Z` และเผยแพร่ Release พร้อม JAR และไฟล์ SHA-256 หากต้องการลองใหม่ ใช้ **Actions → SmartLogin release → Run workflow** บน `main`
